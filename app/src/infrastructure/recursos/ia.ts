@@ -3,6 +3,9 @@ import { REGRAS } from '@/entities';
 import { http, request } from '../client';
 import { sessao } from '../sessao';
 
+/** useCase das conversas da tela de chat: CHAT_APOIO no back-end (AiUseCase.java); CHAT no mock. */
+const USE_CASES_CHAT = ['CHAT_APOIO', 'CHAT'];
+
 async function nomeParaIa(): Promise<string | null> {
   const u = await sessao.usuario();
   return u?.name ? u.name.slice(0, REGRAS.NOME_IA_MAX) : null;
@@ -63,7 +66,7 @@ export const ia = {
   async sessoes(): Promise<Conversation[]> {
     const todas = await http.get<Conversation[]>('/v1/ai/conversations');
     return todas
-      .filter((c) => !c.useCase || c.useCase === 'CHAT')
+      .filter((c) => !c.useCase || USE_CASES_CHAT.includes(c.useCase))
       .sort((a, b) => (b.lastMessageAt ?? '').localeCompare(a.lastMessageAt ?? ''));
   },
 
