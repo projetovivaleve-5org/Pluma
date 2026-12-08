@@ -324,8 +324,8 @@ flowchart LR
 ### Instalação
 
 ```bash
-git clone https://github.com/lfzorzetti-eng/FrontEnd-VivaLeve.git
-cd FrontEnd-VivaLeve/app
+git clone https://github.com/projetovivaleve-5org/Pluma.git
+cd Pluma/app
 npm install
 npx expo start
 ```
@@ -383,7 +383,7 @@ npx playwright test --update-snapshots   # depois de mudança visual intencional
 ## Estrutura de pastas
 
 ```text
-FrontEnd-VivaLeve/
+Pluma/
 ├── app/                      # App Expo + React Native
 │   ├── src/
 │   │   ├── app/              # Rotas (Expo Router)
