@@ -3,7 +3,7 @@ import {
   CloudRain, Coffee, Dumbbell, ExternalLink, Eye, EyeOff, Feather, Flame, Flower2, Frown, GraduationCap, Handshake,
   HeartHandshake, House, Laugh, Leaf, Lightbulb, LogOut, Menu, Meh, MessageCircle, Music, Palette, Pause, Pencil, PencilLine,
   Phone, Play, Plus, RotateCcw, Search, Send, Settings, ShieldCheck, Smile, Sofa, Sparkles, SquarePen, Star, Sun, Trash2,
-  TrendingUp, Trophy, Users, Video, Waves, Wind, X, Zap, Moon, SunMoon, CircleUser, Globe,
+  TrendingUp, Trophy, Users, Video, Volume2, VolumeX, Waves, Wind, X, Zap, Moon, SunMoon, CircleUser, Globe,
   type LucideIcon,
 } from 'lucide-react-native';
 import React from 'react';
@@ -82,6 +82,8 @@ const ICONES = {
   tocar: Play,
   pausar: Pause,
   reiniciar: RotateCcw,
+  voz: Volume2,
+  vozDesligada: VolumeX,
   enviar: Send,
   sair: LogOut,
   calendario: Calendar,

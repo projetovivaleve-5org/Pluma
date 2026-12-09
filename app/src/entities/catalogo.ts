@@ -137,6 +137,26 @@ export const SONS: readonly SomAmbiente[] = congelar([
   { id: 'tigelas', nome: 'Tigelas tibetanas', emoji: '🔔', desc: 'Meditação profunda' },
 ] as SomAmbiente[]);
 
+// ------------------------------------------------------------ voz do panda (respiração)
+
+/**
+ * Vozes que a pessoa pode escolher para o panda (vozes brasileiras do ElevenLabs, geradas no site
+ * e cortadas com scripts/cortar-voz.js em assets/voz/<id>/). Com uma voz só, a tela não mostra a escolha.
+ * Para acrescentar uma voz: cortar o áudio, pôr o id aqui e os arquivos em src/controllers/vozPanda.ts.
+ */
+export interface VozPanda {
+  readonly id: 'davi';
+  /** como aparece na tela */
+  readonly nome: string;
+  readonly desc: string;
+}
+
+export const VOZES_PANDA: readonly VozPanda[] = congelar([
+  { id: 'davi', nome: 'Grave', desc: 'Voz masculina' },
+] as VozPanda[]);
+
+export const VOZ_PANDA_PADRAO: VozPanda['id'] = 'davi';
+
 // ------------------------------------------------------------ rede de apoio
 
 export interface RecursoApoio {
