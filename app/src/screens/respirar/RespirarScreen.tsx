@@ -3,7 +3,7 @@ import { Modal, View, useWindowDimensions } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button, Card, FadeIn, ListRow, ListSection, Screen, Text, useScreenLayout } from '@/components/ui';
+import { Button, Card, FadeIn, Icon, ListRow, ListSection, Screen, Text, useScreenLayout } from '@/components/ui';
 import { CICLOS, FASES, useRespirarController } from '@/controllers/useRespirarController';
 import { SurfaceProvider, useTheme } from '@/theme';
 
@@ -47,6 +47,8 @@ export function RespirarScreen() {
   const [chaveCard, setChaveCard] = useState(0);
   const pandaCard = useRef<React.ComponentRef<typeof View>>(null);
   const duracaoVoo = reduzir ? 0 : VOO;
+  const [escolhendoVoz, setEscolhendoVoz] = useState(false);
+  const nomeVoz = c.vozes.find((v) => v.id === c.voz)?.nome ?? '';
 
   const comecar = useCallback(() => {
     // abre já; a posição de origem chega antes do layout da tela cheia (que é quando o voo começa)
@@ -89,11 +91,45 @@ export function RespirarScreen() {
           </Text>
         </View>
 
-        <View style={{ marginTop: spacing.lg }}>
-          <Button label={concluido ? 'Repetir' : 'Começar'} onPress={comecar} disabled={etapa !== 'fechado'} testID="respirar-iniciar" />
+        <View style={{ marginTop: spacing.lg, alignSelf: 'stretch', alignItems: 'center', gap: spacing.sm }}>
+          <Button label={concluido ? 'Repetir' : 'Começar'} onPress={comecar} disabled={etapa !== 'fechado'} style={{ alignSelf: 'center' }} testID="respirar-iniciar" />
+          <View style={{ alignSelf: 'stretch', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: spacing.xs }}>
+            <BotaoVoz c={c} />
+            {/* com uma voz só não há o que escolher: o botão aparece quando houver mais de uma */}
+            {c.vozes.length > 1 ? (
+              <Button
+                small
+                variant="ghost"
+                label={`Voz: ${nomeVoz}`}
+                accessibilityLabel={`Voz do panda: ${nomeVoz}. ${escolhendoVoz ? 'Fechar a lista de vozes' : 'Escolher outra voz'}`}
+                onPress={() => setEscolhendoVoz((v) => !v)}
+                testID="respirar-escolher-voz"
+              />
+            ) : null}
+          </View>
         </View>
         {c.aviso ? <Text tone="danger" align="center" accessibilityLiveRegion="polite" testID="respirar-aviso">{c.aviso}</Text> : null}
       </Card>
+
+      {escolhendoVoz && c.vozes.length > 1 ? (
+        <FadeIn>
+          <ListSection header="Voz do panda" footer="Toque numa voz para ouvir. Ela fica escolhida." testID="respirar-vozes">
+            {c.vozes.map((v) => (
+              <ListRow
+                key={v.id}
+                icon="voz"
+                title={v.nome}
+                subtitle={v.desc}
+                right={c.voz === v.id ? <Icon name="ok" size={20} color={colors.primary} strokeWidth={2.4} /> : <View style={{ width: 20 }} />}
+                onPress={() => c.escolherVoz(v.id)}
+                chevron={false}
+                accessibilityLabel={`Voz ${v.nome}, ${v.desc}${c.voz === v.id ? ', escolhida' : ''}. Toque para ouvir e escolher`}
+                testID={`respirar-voz-${v.id}`}
+              />
+            ))}
+          </ListSection>
+        </FadeIn>
+      ) : null}
 
       <FadeIn>
         <ListSection header="Suas sessões">
@@ -119,6 +155,21 @@ export function RespirarScreen() {
 }
 
 type Controller = ReturnType<typeof useRespirarController>;
+
+/** Liga/desliga a voz do panda ("Inspire", "Segure", "Expire"). A escolha fica salva no aparelho. */
+function BotaoVoz({ c, small = true, testID = 'respirar-voz' }: { c: Controller; small?: boolean; testID?: string }) {
+  return (
+    <Button
+      small={small}
+      variant="ghost"
+      icon={c.vozAtiva ? 'voz' : 'vozDesligada'}
+      label={c.vozAtiva ? 'Voz ligada' : 'Voz desligada'}
+      accessibilityLabel={c.vozAtiva ? 'Voz do panda ligada. Toque para desligar' : 'Voz do panda desligada. Toque para ligar'}
+      onPress={c.alternarVoz}
+      testID={testID}
+    />
+  );
+}
 
 interface TelaCheiaProps {
   c: Controller;
@@ -238,8 +289,9 @@ function RespiracaoTelaCheia({ c, origem, sair, duracaoVoo, onPronto, onPousou, 
             <Text variant="title" align="center" testID="respirar-instrucao">{fase?.label ?? ''}</Text>
             <Text tone="muted" align="center" testID="respirar-descricao">{fase?.desc ?? ''}</Text>
           </View>
-          <View style={{ marginTop: spacing.lg }}>
+          <View style={{ marginTop: spacing.lg, flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
             <Button label="Parar" variant="ghost" onPress={c.parar} disabled={c.estado !== 'rodando'} testID="respirar-parar" />
+            <BotaoVoz c={c} small={false} testID="respirar-voz-tela-cheia" />
           </View>
         </Animated.View>
       </View>

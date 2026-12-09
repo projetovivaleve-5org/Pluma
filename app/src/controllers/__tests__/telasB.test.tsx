@@ -8,6 +8,16 @@ import { inicioDoHistorico, useHistoricoController } from '../useHistoricoContro
 import { useRespirarController } from '../useRespirarController';
 
 jest.mock('expo-router', () => ({ useRouter: () => ({ replace: jest.fn() }) }));
+const mockFalar = jest.fn();
+const mockCalar = jest.fn();
+const mockFalarCom = jest.fn();
+jest.mock('../vozPanda', () => ({
+  vozPanda: { falar: (id: string, voz: string) => { mockFalar(id); mockFalarCom(id, voz); }, calar: () => mockCalar() },
+}));
+jest.mock('@react-native-async-storage/async-storage', () => ({
+  __esModule: true,
+  default: { getItem: jest.fn(() => Promise.resolve(null)), setItem: jest.fn(() => Promise.resolve()) },
+}));
 jest.mock('@/infrastructure', () => ({
   mensagemErro: (e: any, p?: string) => e?.message || p || 'erro',
   api: {
@@ -167,6 +177,60 @@ describe('useRespirarController', () => {
     expect(result.current).not.toHaveProperty('pedirApagar');
     expect(result.current).not.toHaveProperty('confirmarApagar');
     expect(a.respiracao.apagarTodas).not.toHaveBeenCalled();
+    jest.useRealTimers();
+  });
+
+  it('o panda fala cada fase no começo dela e "muito bem" no fim', async () => {
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
+    a.respiracao.stats.mockResolvedValue({ todaySessions: 0, totalSessions: 0, totalMinutes: 0 });
+    a.respiracao.registrar.mockResolvedValue({});
+    const { result } = await renderHook(() => useRespirarController());
+    expect(result.current.vozAtiva).toBe(true); // começa ligada
+    await act(async () => { result.current.iniciar(); });
+    expect(mockFalar.mock.calls.map((c) => c[0])).toEqual(['inhale']);
+    await act(async () => { jest.advanceTimersByTime(3000); });
+    await act(async () => { jest.advanceTimersByTime(4000); });
+    expect(mockFalar.mock.calls.map((c) => c[0])).toEqual(['inhale', 'hold', 'exhale']);
+    await act(async () => { jest.advanceTimersByTime(5000); }); // 2º ciclo: fala de novo
+    expect(mockFalar).toHaveBeenLastCalledWith('inhale');
+    // o relógio anda de 1 em 1 s (como na tela); avançar tudo de uma vez juntaria as fases
+    for (let s = 0; s < 48; s++) await act(async () => { jest.advanceTimersByTime(1000); });
+    expect(result.current.estado).toBe('concluido');
+    expect(mockFalar).toHaveBeenLastCalledWith('fim');
+    expect(mockFalar).toHaveBeenCalledTimes(16); // 5 ciclos x 3 fases + fim
+    jest.useRealTimers();
+  });
+
+  it('com a voz desligada não fala; parar cala', async () => {
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
+    a.respiracao.stats.mockResolvedValue({ todaySessions: 0, totalSessions: 0, totalMinutes: 0 });
+    const { result } = await renderHook(() => useRespirarController());
+    await act(async () => { result.current.alternarVoz(); });
+    expect(result.current.vozAtiva).toBe(false);
+    await act(async () => { result.current.iniciar(); });
+    await act(async () => { jest.advanceTimersByTime(7000); });
+    expect(mockFalar).not.toHaveBeenCalled();
+    await act(async () => { result.current.parar(); });
+    expect(mockCalar).toHaveBeenCalled();
+    await act(async () => { result.current.alternarVoz(); }); // volta a ligar para os outros testes
+    expect(result.current.vozAtiva).toBe(true);
+    jest.useRealTimers();
+  });
+
+  it('fala com a voz brasileira (Davi) e ignora voz que não existe', async () => {
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
+    a.respiracao.stats.mockResolvedValue({ todaySessions: 0, totalSessions: 0, totalMinutes: 0 });
+    const { result } = await renderHook(() => useRespirarController());
+    expect(result.current.voz).toBe('davi'); // padrão
+    expect(result.current.vozes.map((v) => v.id)).toEqual(['davi']);
+    await act(async () => { result.current.escolherVoz('davi'); });
+    expect(mockFalarCom).toHaveBeenLastCalledWith('inhale', 'davi'); // amostra
+    await act(async () => { result.current.iniciar(); });
+    await act(async () => { jest.advanceTimersByTime(3000); });
+    expect(mockFalarCom).toHaveBeenLastCalledWith('hold', 'davi');
+    await act(async () => { result.current.escolherVoz('nao-existe'); });
+    expect(result.current.voz).toBe('davi'); // id inválido é ignorado
+    await act(async () => { result.current.parar(); });
     jest.useRealTimers();
   });
 });

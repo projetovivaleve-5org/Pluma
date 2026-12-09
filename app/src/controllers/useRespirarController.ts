@@ -11,6 +11,9 @@ import {
 import { api, mensagemErro } from '@/infrastructure';
 import type { BreathingStats } from '@/models';
 
+import { vozEscolhida, vozLigada, useVozPanda } from './useVozPanda';
+import { vozPanda } from './vozPanda';
+
 export const FASES = TECNICA_345.fases;
 export const CICLOS = TECNICA_345.ciclos;
 export type FaseId = FaseRespiracao['id'];
@@ -61,13 +64,38 @@ export function useRespirarController() {
     })();
   }, [estado, atualizarStats]);
 
+  // voz do panda: fala no começo de cada fase ("Inspire", "Segure", "Expire") e "Muito bem" no fim
+  const { ligada: vozAtiva, voz, vozes, alternar: alternarVoz, escolher } = useVozPanda();
+  const falaAtual =
+    estado.tipo === 'rodando'
+      ? `${estado.ciclo}:${TECNICA_345.fases[estado.faseIndex].id}`
+      : estado.tipo === 'concluido'
+        ? 'fim'
+        : null;
+  useEffect(() => {
+    if (!falaAtual || !vozLigada()) return;
+    vozPanda.falar(falaAtual.split(':').pop()!, vozEscolhida());
+  }, [falaAtual]);
+
   const iniciar = useCallback(() => {
     registrada.current = false;
     setSessao((n) => n + 1);
     setAviso(null);
     setEstado(Respiracao.iniciar());
   }, []);
-  const parar = useCallback(() => setEstado(Respiracao.parar()), []);
+  const parar = useCallback(() => {
+    vozPanda.calar();
+    setEstado(Respiracao.parar());
+  }, []);
+  const trocarVoz = useCallback(() => {
+    if (vozLigada()) vozPanda.calar();
+    alternarVoz();
+  }, [alternarVoz]);
+  /** Escolhe a voz (e liga a voz) tocando "Inspire" com ela, para a pessoa ouvir como fica. */
+  const escolherVoz = useCallback((id: string) => {
+    escolher(id);
+    vozPanda.falar('inhale', id);
+  }, [escolher]);
   const alternar = useCallback(() => (rodando ? parar() : iniciar()), [rodando, parar, iniciar]);
 
   const fase = Respiracao.fase(estado);
@@ -85,6 +113,10 @@ export function useRespirarController() {
     progressoFase: Respiracao.progressoFase(estado),
     sessao,
     aviso, stats, iniciar, parar, alternar, reiniciar: iniciar,
+    /** voz do panda ligada (preferência salva no aparelho) */
+    vozAtiva, alternarVoz: trocarVoz,
+    /** voz escolhida (id de VOZES_PANDA) e a lista para escolher */
+    voz, vozes, escolherVoz,
     duracaoTotal: duracaoTotal(TECNICA_345),
   };
 }

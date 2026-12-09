@@ -22,6 +22,7 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
   getItem: jest.fn(() => Promise.resolve(null)),
   setItem: jest.fn(() => Promise.resolve()),
 }));
+jest.mock('@/controllers/vozPanda', () => ({ vozPanda: { falar: jest.fn(), calar: jest.fn() } }));
 jest.mock('@/infrastructure', () => ({
   mensagemErro: (e: any, p?: string) => e?.message || p || 'erro',
   api: {
@@ -82,6 +83,15 @@ it('Respirar: mostra botão iniciar e estatísticas', async () => {
   expect(screen.getByTestId('respirar-iniciar')).toBeTruthy();
   await waitFor(() => expect(screen.getByTestId('respirar-stat-total')).toBeTruthy());
   expect(screen.queryByTestId('respirar-apagar')).toBeNull();
+  // botão da voz do panda: começa ligada e alterna
+  expect(screen.getByText('Voz ligada')).toBeTruthy();
+  await fireEvent.press(screen.getByTestId('respirar-voz'));
+  expect(screen.getByText('Voz desligada')).toBeTruthy();
+  await fireEvent.press(screen.getByTestId('respirar-voz'));
+  expect(screen.getByText('Voz ligada')).toBeTruthy();
+  // com uma voz só (Davi), não há botão nem lista para escolher a voz
+  expect(screen.queryByTestId('respirar-escolher-voz')).toBeNull();
+  expect(screen.queryByTestId('respirar-vozes')).toBeNull();
   await fireEvent.press(screen.getByTestId('respirar-iniciar'));
   expect(await screen.findByText('Inspire')).toBeTruthy();
 });
