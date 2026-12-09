@@ -4,7 +4,7 @@ import { api } from '@/infrastructure';
 
 import { quandoFoi, useChatController } from '../useChatController';
 import { useDiarioController } from '../useDiarioController';
-import { useHistoricoController } from '../useHistoricoController';
+import { inicioDoHistorico, useHistoricoController } from '../useHistoricoController';
 import { useRespirarController } from '../useRespirarController';
 
 jest.mock('expo-router', () => ({ useRouter: () => ({ replace: jest.fn() }) }));
@@ -95,6 +95,33 @@ describe('useHistoricoController', () => {
     expect(a.historico.distribuicao).toHaveBeenLastCalledWith(30);
   });
 
+  it('mostra só os últimos 3 meses na lista e no total de registros', async () => {
+    const diasAtras = (n: number) => new Date(Date.now() - n * 864e5).toISOString();
+    a.historico.resumo.mockResolvedValue({ totalRecords: 3, currentStreak: 1, bestStreak: 2, breathingSessions: 0 });
+    a.humor.todos.mockResolvedValue([
+      { id: 1, mood: 'BEM', note: null, createdAt: diasAtras(1) },
+      { id: 2, mood: 'MAL', note: null, createdAt: diasAtras(80) },
+      { id: 3, mood: 'OTIMO', note: null, createdAt: diasAtras(120) },
+    ]);
+    a.respiracao.stats.mockResolvedValue(null);
+    a.historico.evolucao.mockResolvedValue([]);
+    a.historico.distribuicao.mockResolvedValue({ items: [], total: 0, predominant: null, predominantPercentage: 0 });
+    const { result } = await renderHook(() => useHistoricoController());
+    await waitFor(() => expect(result.current.carregando).toBe(false));
+    expect(result.current.registros.map((m) => m.id)).toEqual([1, 2]);
+    expect(result.current.resumo?.totalRecords).toBe(2);
+    expect(result.current.resumo?.bestStreak).toBe(2); // sequências continuam vindo do back
+    // pede ao back só a partir de 3 meses atrás (from = AAAA-MM-DD)
+    const limite = new Date(inicioDoHistorico());
+    const from = `${limite.getFullYear()}-${String(limite.getMonth() + 1).padStart(2, '0')}-${String(limite.getDate()).padStart(2, '0')}`;
+    expect(a.humor.todos).toHaveBeenCalledWith(from);
+    expect(a.historico.resumo).toHaveBeenCalledWith(from);
+  });
+
+  it('o limite é a meia-noite de 3 meses atrás', () => {
+    expect(new Date(inicioDoHistorico(new Date(2026, 11, 8, 15, 30)))).toEqual(new Date(2026, 8, 8));
+  });
+
   it('vazio sem registros', async () => {
     a.historico.resumo.mockResolvedValue({ totalRecords: 0, currentStreak: 0, bestStreak: 0, breathingSessions: 0 });
     a.humor.todos.mockResolvedValue([]);
@@ -127,10 +154,9 @@ describe('useRespirarController', () => {
     jest.useRealTimers();
   });
 
-  it('parar não registra e apagar confirma', async () => {
+  it('parar não registra; não há mais opção de apagar as sessões', async () => {
     jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
     a.respiracao.stats.mockResolvedValue({ todaySessions: 0, totalSessions: 0, totalMinutes: 0 });
-    a.respiracao.apagarTodas.mockResolvedValue(undefined);
     const { result } = await renderHook(() => useRespirarController());
     await act(async () => { result.current.iniciar(); });
     await act(async () => { result.current.parar(); });
@@ -138,10 +164,9 @@ describe('useRespirarController', () => {
       jest.advanceTimersByTime(70000);
     });
     expect(a.respiracao.registrar).not.toHaveBeenCalled();
-    await act(async () => { result.current.pedirApagar(); });
-    await act(async () => { await result.current.confirmarApagar(); });
-    expect(a.respiracao.apagarTodas).toHaveBeenCalled();
-    expect(result.current.confirmandoApagar).toBe(false);
+    expect(result.current).not.toHaveProperty('pedirApagar');
+    expect(result.current).not.toHaveProperty('confirmarApagar');
+    expect(a.respiracao.apagarTodas).not.toHaveBeenCalled();
     jest.useRealTimers();
   });
 });

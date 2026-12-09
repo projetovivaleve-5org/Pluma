@@ -1,7 +1,8 @@
 /**
  * Contrato front x back: usa as MESMAS funções que as telas usam (api.*) contra o back-end real
  * e confere rotas, formatos e regras. Cada execução cria um usuário novo (contrato+<hora>@pluma.dev)
- * e apaga o que criou, menos o próprio usuário (a API não tem rota para isso).
+ * e apaga o diário e as conversas que criou. Humor, respiração e o próprio usuário ficam: a API
+ * não tem rota para apagá-los (o histórico não pode ser apagado).
  */
 import { ACTIVITIES, MOODS } from '@/models';
 import { BASE_URL, MODO_API, api, emocao, sessao } from '@/infrastructure';
@@ -103,7 +104,6 @@ describe(`contrato com ${process.env.CONTRATO_API_URL}`, () => {
       const r = await api.humor.criar('ANSIOSO');
       expect(problemas(r, HUMOR)).toEqual([]);
       expect(r.activities).toEqual([]);
-      await api.humor.apagar(r.id);
     });
 
     it('lista de hoje, lista paginada e lista completa', async () => {
@@ -119,6 +119,23 @@ describe(`contrato com ${process.env.CONTRATO_API_URL}`, () => {
 
       const todos = await api.humor.todos();
       expect(problemasLista(todos, HUMOR, 'todos')).toEqual([]);
+    });
+
+    it('lista completa com from: só a partir da data (aba Histórico, 3 meses)', async () => {
+      const dia = (n: number) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+      const desdeOntem = await api.humor.todos(dia(-1));
+      expect(problemasLista(desdeOntem, HUMOR, 'desde ontem')).toEqual([]);
+      expect(desdeOntem.map((h) => h.id)).toContain(id);
+      expect(await api.humor.todos(dia(+2))).toEqual([]);
+    });
+
+    it('não há rota para apagar registro de humor (405)', async () => {
+      const r = await fetch(`${BASE_URL}/v1/mood-logs/${id}`, {
+        method: 'DELETE',
+        headers: { Authorization: 'Bearer ' + (await sessao.token()) },
+      });
+      expect(r.status).toBe(405);
+      expect((await api.humor.todos()).map((h) => h.id)).toContain(id);
     });
 
     it('editar sem mandar atividades mantém as atuais', async () => {
@@ -178,6 +195,16 @@ describe(`contrato com ${process.env.CONTRATO_API_URL}`, () => {
       expect(problemas(st, { todaySessions: 'number', totalSessions: 'number', totalMinutes: 'number' })).toEqual([]);
       expect(st.totalSessions).toBeGreaterThanOrEqual(1);
     });
+
+    it('não há rota para apagar as sessões (405)', async () => {
+      const antes = (await api.respiracao.stats()).totalSessions;
+      const r = await fetch(`${BASE_URL}/v1/breathing/sessions`, {
+        method: 'DELETE',
+        headers: { Authorization: 'Bearer ' + (await sessao.token()) },
+      });
+      expect(r.status).toBe(405);
+      expect((await api.respiracao.stats()).totalSessions).toBe(antes);
+    });
   });
 
   describe('histórico e estatísticas', () => {
@@ -186,6 +213,15 @@ describe(`contrato com ${process.env.CONTRATO_API_URL}`, () => {
       expect(problemas(r, { totalRecords: 'number', currentStreak: 'number', bestStreak: 'number', breathingSessions: 'number' })).toEqual([]);
       expect(r.totalRecords).toBeGreaterThanOrEqual(1);
       expect(r.breathingSessions).toBeGreaterThanOrEqual(1);
+    });
+
+    it('/api/history/summary com from: total só a partir da data, sequências iguais', async () => {
+      const tudo = await api.historico.resumo();
+      const futuro = new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10);
+      const r = await api.historico.resumo(futuro);
+      expect(r.totalRecords).toBe(0);
+      expect(r.currentStreak).toBe(tudo.currentStreak);
+      expect(r.bestStreak).toBe(tudo.bestStreak);
     });
 
     it('/api/history/evolution traz um ponto por dia', async () => {
@@ -248,7 +284,6 @@ describe(`contrato com ${process.env.CONTRATO_API_URL}`, () => {
       expect(problemas(await api.ia.insightHumor(7), RESPOSTA_IA, 'insight')).toEqual([]);
       const h = await api.humor.criar('MAL', 'para reflexão');
       expect(problemas(await api.ia.reflexaoRegistro(h.id), RESPOSTA_IA, 'reflexão')).toEqual([]);
-      await api.humor.apagar(h.id);
     });
 
     it('conversa apagada some e o app se recupera (404 limpa a sessão ativa)', async () => {
@@ -274,15 +309,13 @@ describe(`contrato com ${process.env.CONTRATO_API_URL}`, () => {
   });
 
   afterAll(async () => {
-    // Limpa o que sobrou do usuário de teste (o usuário em si fica: não há rota para apagar).
+    // Limpa o que dá para apagar (diário e conversas). Humor, respiração e o usuário ficam.
     try {
       await api.auth.login(email, senha);
-      const [humores, diario, conversas] = await Promise.all([api.humor.todos(), api.diario.listar(), api.ia.conversas()]);
+      const [diario, conversas] = await Promise.all([api.diario.listar(), api.ia.conversas()]);
       await Promise.all([
-        ...humores.map((h) => api.humor.apagar(h.id)),
         ...diario.map((d) => api.diario.apagar(d.id)),
         ...conversas.map((c) => api.ia.apagarConversa(c.id)),
-        api.respiracao.apagarTodas(),
       ]);
     } catch {
       // limpeza é melhor esforço

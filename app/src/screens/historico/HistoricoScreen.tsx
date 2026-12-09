@@ -140,6 +140,7 @@ export function HistoricoScreen() {
           <FadeIn delay={150}>
             <ListSection
               header="Registros recentes"
+              footer="Últimos 3 meses"
               action={c.podeVerTodos ? { label: c.mostrarTodos ? 'Ver menos' : 'Ver todos', onPress: c.alternarTodos, testID: 'historico-ver-todos' } : undefined}
               testID="historico-lista"
              

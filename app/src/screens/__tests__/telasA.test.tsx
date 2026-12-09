@@ -83,7 +83,8 @@ describe('telas A renderizam', () => {
   it('config', async () => {
     await render(comTema(<ConfigScreen />));
     await waitFor(() => expect(screen.getByTestId('config-sair')).toBeTruthy());
-    expect(screen.getByTestId('config-apagar')).toBeTruthy();
+    expect(screen.queryByTestId('config-apagar')).toBeNull();
+    expect(screen.queryByText('Apagar todos os registros')).toBeNull();
     expect(screen.getByTestId('config-tema-escuro')).toBeTruthy();
   });
 });

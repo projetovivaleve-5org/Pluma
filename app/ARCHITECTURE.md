@@ -35,13 +35,12 @@ export const api: {
           google(credential): Promise<User>; logado(): Promise<boolean>; sair(): Promise<void> };
   usuarios: { eu(): Promise<User> };
   estatisticas: { resumo(days): Promise<StatsSummary> };
-  humor: { listar({page,size}?): Promise<Page<MoodLog>>; todos(): Promise<MoodLog[]>; hoje(): Promise<MoodLog[]>;
-           criar(mood, note?, activities?): Promise<MoodLog>; atualizar(id, mood, note?, activities?): Promise<MoodLog>;
-           apagar(id): Promise<void> };
+  humor: { listar({page,size}?): Promise<Page<MoodLog>>; todos(from?): Promise<MoodLog[]>; hoje(): Promise<MoodLog[]>;
+           criar(mood, note?, activities?): Promise<MoodLog>; atualizar(id, mood, note?, activities?): Promise<MoodLog> };
   diario: { listar(q?): Promise<DiaryEntry[]>; buscar(id); criar(DiaryInput); atualizar(id, DiaryInput); apagar(id) };
-  respiracao: { sessoes(); registrar(BreathingInput); apagarTodas(); stats(): Promise<BreathingStats> };
+  respiracao: { sessoes(); registrar(BreathingInput); stats(): Promise<BreathingStats> };
   historico: { distribuicao(days): Promise<MoodDistribution>; evolucao(days): Promise<EvolutionPoint[]>;
-               resumo(): Promise<HistorySummary> };
+               resumo(from?): Promise<HistorySummary> };
   ia: { conversar(msg): Promise<AiResponse>; historico(): Promise<ChatMessage[]>;
         encerrar(): Promise<void>; retomar(id): Promise<void>; ativa(): Promise<number | null>; sessoes(): Promise<Conversation[]>;
         conversas(): Promise<Conversation[]>; mensagens(id): Promise<ChatMessage[]>; apagarConversa(id): Promise<void>;
