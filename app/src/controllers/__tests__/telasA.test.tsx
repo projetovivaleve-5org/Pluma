@@ -222,45 +222,10 @@ describe('linha do tempo do humor', () => {
 });
 
 describe('useConfigController', () => {
-  it('apagar tudo: dois passos, apaga humor, diário, conversas e respiração', async () => {
-    a.humor.todos.mockResolvedValue([{ id: 1 }, { id: 2 }]);
-    a.diario.listar.mockResolvedValue([{ id: 7 }]);
-    a.ia.conversas.mockResolvedValue([{ id: 9 }]);
+  it('não oferece mais apagar os registros', async () => {
     const { result } = await renderHook(() => useConfigController());
-    await act(async () => { result.current.pedirApagar(); });
-    expect(result.current.confirmando).toBe(1);
-    await act(async () => { result.current.confirmarApagar(); });
-    expect(result.current.confirmando).toBe(2);
-    expect(a.humor.apagar).not.toHaveBeenCalled();
-    await act(async () => { result.current.confirmarApagar(); });
-    await waitFor(() => expect(result.current.aviso?.tipo).toBe('ok'));
-    expect(a.humor.apagar).toHaveBeenCalledTimes(2);
-    expect(a.diario.apagar).toHaveBeenCalledWith(7);
-    expect(a.ia.apagarConversa).toHaveBeenCalledWith(9);
-    expect(a.respiracao.apagarTodas).toHaveBeenCalled();
-    expect(result.current.confirmando).toBe(0);
-  });
-
-  it('cancelar não apaga; erro mostra aviso; 404 é ignorado', async () => {
-    a.humor.todos.mockResolvedValue([{ id: 1 }]);
-    a.diario.listar.mockResolvedValue([]);
-    a.ia.conversas.mockResolvedValue([]);
-    const { result } = await renderHook(() => useConfigController());
-    await act(async () => { result.current.pedirApagar(); });
-    await act(async () => { result.current.cancelarApagar(); });
-    expect(a.humor.todos).not.toHaveBeenCalled();
-
-    a.humor.apagar.mockRejectedValue({ status: 404 });
-    await act(async () => { result.current.pedirApagar(); });
-    await act(async () => { result.current.confirmarApagar(); });
-    await act(async () => { result.current.confirmarApagar(); });
-    await waitFor(() => expect(result.current.aviso?.tipo).toBe('ok'));
-
-    a.humor.apagar.mockRejectedValue({ status: 500, message: 'caiu' });
-    await act(async () => { result.current.pedirApagar(); });
-    await act(async () => { result.current.confirmarApagar(); });
-    await act(async () => { result.current.confirmarApagar(); });
-    await waitFor(() => expect(result.current.aviso?.tipo).toBe('erro'));
+    expect(result.current).not.toHaveProperty('pedirApagar');
+    expect(result.current).not.toHaveProperty('confirmarApagar');
   });
 
   it('sair limpa a sessão e vai para o login', async () => {

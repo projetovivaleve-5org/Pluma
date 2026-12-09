@@ -21,6 +21,18 @@ function rotuloDia(iso: string) {
   return new Date(a, m - 1, d).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
 }
 
+/** Meia-noite (hora local) de N meses atrás: registros antes disso ficam fora da aba Histórico. */
+export function inicioDoHistorico(hoje: Date = new Date()): number {
+  const d = new Date(hoje.getFullYear(), hoje.getMonth() - REGRAS.HISTORICO_MESES, hoje.getDate());
+  return d.getTime();
+}
+
+/** Data local no formato AAAA-MM-DD (o `from` da API). */
+function dataAAAAMMDD(d: Date): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
 export function useHistoricoController() {
   const tratarSemLogin = useSemLogin();
   const [periodo, setPeriodo] = useState<Periodo>(7);
@@ -36,14 +48,23 @@ export function useHistoricoController() {
     setCarregando(true);
     setErro(null);
     try {
+      // só os últimos REGRAS.HISTORICO_MESES meses (nada é apagado: é só o que a aba mostra).
+      // O back filtra pelo `from`; o filtro local abaixo cobre um back que ainda não tenha o `from`.
+      const limite = inicioDoHistorico();
+      const desde = dataAAAAMMDD(new Date(limite));
       const [res, lista, resp] = await Promise.all([
-        api.historico.resumo(),
-        api.humor.todos(),
+        api.historico.resumo(desde),
+        api.humor.todos(desde),
         api.respiracao.stats().catch(() => null),
       ]);
+      const recentes = (lista ?? []).filter((m) => +new Date(m.createdAt) >= limite);
       // o resumo do back devolve 0 sessões de respiração: usa /v1/breathing/stats
-      setResumo({ ...res, breathingSessions: resp ? resp.totalSessions : res.breathingSessions });
-      setRegistros([...(lista ?? [])].sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt)));
+      setResumo({
+        ...res,
+        totalRecords: recentes.length,
+        breathingSessions: resp ? resp.totalSessions : res.breathingSessions,
+      });
+      setRegistros(recentes.sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt)));
     } catch (e) {
       if (!tratarSemLogin(e)) setErro(mensagemErro(e));
     } finally {

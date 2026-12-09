@@ -17,8 +17,9 @@ export const humor = {
   listar({ page = 0, size = 20, sort }: { page?: number; size?: number; sort?: string } = {}): Promise<Page<MoodLog>> {
     return http.get('/v1/mood-logs' + qs({ page, size, sort }));
   },
-  todos(): Promise<MoodLog[]> {
-    return http.get('/v1/mood-logs/all');
+  /** Todos os registros; com `from` (AAAA-MM-DD), só os de logDate >= from. */
+  todos(from?: string): Promise<MoodLog[]> {
+    return http.get('/v1/mood-logs/all' + qs({ from }));
   },
   hoje(): Promise<MoodLog[]> {
     return http.get('/v1/mood-logs/today');
@@ -32,7 +33,5 @@ export const humor = {
     exigirEnum(mood, MOODS, 'mood');
     return request('PUT', `/v1/mood-logs/${id}`, { form: formHumor(mood, note, activities) });
   },
-  apagar(id: number): Promise<void> {
-    return http.delete(`/v1/mood-logs/${id}`);
-  },
+  // Sem apagar: o back não tem mais DELETE /v1/mood-logs/{id} (o histórico não pode ser apagado).
 };

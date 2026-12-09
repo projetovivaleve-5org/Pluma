@@ -6,7 +6,7 @@ import { api, mensagemErro } from '@/infrastructure';
 import type { ApiError, ChatMessage, Conversation } from '@/models';
 
 /**
- * Sessão com a Pluma (rota /chat). Na interface a palavra é sempre "sessão", nunca "chat".
+ * Sessão com a Pluma (rota /chat). No menu o botão se chama "Chat"; dentro da tela, cada conversa é uma "sessão".
  *
  * Telas:
  * - `inicio`: nome da Pluma, frase e o campo no centro; "Sessões anteriores" e "Reabrir última sessão".

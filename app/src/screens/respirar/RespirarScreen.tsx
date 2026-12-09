@@ -3,7 +3,7 @@ import { Modal, View, useWindowDimensions } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button, Card, ConfirmDialog, FadeIn, ListRow, ListSection, Screen, Text, useScreenLayout } from '@/components/ui';
+import { Button, Card, FadeIn, ListRow, ListSection, Screen, Text, useScreenLayout } from '@/components/ui';
 import { CICLOS, FASES, useRespirarController } from '@/controllers/useRespirarController';
 import { SurfaceProvider, useTheme } from '@/theme';
 
@@ -103,10 +103,6 @@ export function RespirarScreen() {
         </ListSection>
       </FadeIn>
 
-      <ListSection>
-        <ListRow title="Apagar sessões" tone="danger" onPress={c.pedirApagar} chevron={false} testID="respirar-apagar" />
-      </ListSection>
-
       <Modal visible={etapa !== 'fechado'} transparent animationType="none" statusBarTranslucent onRequestClose={c.parar}>
         <RespiracaoTelaCheia
           c={c}
@@ -118,19 +114,6 @@ export function RespirarScreen() {
           onFechou={fechou}
         />
       </Modal>
-
-      <ConfirmDialog
-        visible={c.confirmandoApagar}
-        title="Apagar sessões"
-        message="Apagar todas as suas sessões de respiração? Isso não pode ser desfeito."
-        confirmLabel="Apagar"
-        destructive
-        loading={c.apagando}
-        confirmTestID="confirm-ok"
-        cancelTestID="confirm-cancelar"
-        onConfirm={c.confirmarApagar}
-        onCancel={c.cancelarApagar}
-      />
     </Screen>
   );
 }

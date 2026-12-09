@@ -64,14 +64,16 @@ it('Diário: calendário → dia com os post-its → caderneta', async () => {
 
 it('Histórico: mostra resumo e períodos', async () => {
   a.historico.resumo.mockResolvedValue({ totalRecords: 4, currentStreak: 2, bestStreak: 3, breathingSessions: 0 });
-  a.humor.todos.mockResolvedValue([{ id: 1, mood: 'BEM', note: 'ok', createdAt: '2026-01-01T10:00:00Z' }]);
+  const ontem = new Date(Date.now() - 864e5).toISOString();
+  a.humor.todos.mockResolvedValue([{ id: 1, mood: 'BEM', note: 'ok', createdAt: ontem }]);
   a.respiracao.stats.mockResolvedValue({ todaySessions: 0, totalSessions: 2, totalMinutes: 2 });
-  a.historico.evolucao.mockResolvedValue([{ date: '2026-01-01', averageScore: 4, count: 1 }]);
+  a.historico.evolucao.mockResolvedValue([{ date: ontem.slice(0, 10), averageScore: 4, count: 1 }]);
   a.historico.distribuicao.mockResolvedValue({ items: [{ mood: 'BEM', count: 1, percentage: 100 }], total: 1, predominant: 'BEM', predominantPercentage: 100 });
   await wrap(<HistoricoScreen />);
   await waitFor(() => expect(screen.getByTestId('historico-periodo-30')).toBeTruthy());
   expect(screen.getByTestId('historico-total')).toBeTruthy();
   expect(screen.getByText('100% dos registros')).toBeTruthy();
+  expect(screen.getByText('Últimos 3 meses')).toBeTruthy();
 });
 
 it('Respirar: mostra botão iniciar e estatísticas', async () => {
@@ -79,6 +81,7 @@ it('Respirar: mostra botão iniciar e estatísticas', async () => {
   await wrap(<RespirarScreen />);
   expect(screen.getByTestId('respirar-iniciar')).toBeTruthy();
   await waitFor(() => expect(screen.getByTestId('respirar-stat-total')).toBeTruthy());
+  expect(screen.queryByTestId('respirar-apagar')).toBeNull();
   await fireEvent.press(screen.getByTestId('respirar-iniciar'));
   expect(await screen.findByText('Inspire')).toBeTruthy();
 });

@@ -64,14 +64,14 @@ export const ITENS_MENU: readonly ItemMenu[] = [
     destaques: ['Técnica 3-4-5: inspire, segure, expire', 'Animação que acompanha o ritmo', 'Contagem de sessões e minutos'],
   },
   {
-    key: 'chat', icone: 'conversar', label: 'Sessão', dica: 'Uma sessão com a Pluma', href: '/chat',
+    key: 'chat', icone: 'conversar', label: 'Chat', dica: 'Uma sessão com a Pluma', href: '/chat',
     sobre: 'Uma sessão com a Pluma para desabafar ou organizar o que você está sentindo.',
     destaques: ['Uma escuta a qualquer hora', 'Retomar sessões anteriores', 'Em emergência, ligue para o CVV: 188'],
   },
   {
     key: 'config', icone: 'config', label: 'Ajustes', dica: 'Do seu jeito', href: '/config',
-    sobre: 'Deixe a Pluma do seu jeito e cuide dos seus dados.',
-    destaques: ['Tema claro, escuro ou do sistema', 'Ajuda, feedback e privacidade', 'Apagar seus registros'],
+    sobre: 'Deixe a Pluma do seu jeito.',
+    destaques: ['Tema claro, escuro ou do sistema', 'Sons do app', 'Ajuda, feedback e privacidade'],
   },
   {
     key: 'sair', icone: 'sair', label: 'Sair', dica: 'Até logo', acao: 'sair',

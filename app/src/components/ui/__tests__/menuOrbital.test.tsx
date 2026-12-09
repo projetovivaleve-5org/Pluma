@@ -46,6 +46,13 @@ describe('MenuOrbital', () => {
     expect(screen.getByTestId('nav-humor').props.accessibilityState).toMatchObject({ selected: true });
   });
 
+  it('o botão do chat se chama "Chat"', async () => {
+    await montar();
+    await fireEvent.press(await screen.findByTestId('nav-abrir'));
+    expect(screen.getByTestId('nav-chat').props.accessibilityLabel).toBe('Chat');
+    expect(screen.queryByText('Sessão')).toBeNull();
+  });
+
   it('tocar num destino navega', async () => {
     await montar();
     await fireEvent.press(await screen.findByTestId('nav-abrir'));

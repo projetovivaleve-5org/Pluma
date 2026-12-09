@@ -3,7 +3,7 @@ import React from 'react';
 import { View } from 'react-native';
 
 import { SonsPanel } from '@/components/sons';
-import { ConfirmDialog, FadeIn, Grid, Icon, ListRow, ListSection, Screen, Text } from '@/components/ui';
+import { FadeIn, Grid, Icon, ListRow, ListSection, Screen, Text } from '@/components/ui';
 import { abrirLink } from '@/controllers/abrirLink';
 import { useConfigController } from '@/controllers/useConfigController';
 import { POLITICA_PRIVACIDADE_URL } from '@/entities/catalogo';
@@ -12,7 +12,7 @@ import { useTheme } from '@/theme';
 export function ConfigScreen() {
   const c = useConfigController();
   const router = useRouter();
-  const { spacing, colors } = useTheme();
+  const { colors } = useTheme();
 
   const check = (ativo: boolean) => (ativo ? <Icon name="ok" size={20} color={colors.primary} strokeWidth={2.4} /> : <View style={{ width: 20 }} />);
 
@@ -47,28 +47,6 @@ export function ConfigScreen() {
         </ListSection>
       </Grid>
 
-      <View style={{ gap: spacing.sm }}>
-        <ListSection header="Seus dados" footer="Apaga registros de humor, diário, respiração e conversas.">
-          <ListRow
-            title="Apagar todos os registros"
-            tone="danger"
-            onPress={c.apagando ? undefined : c.pedirApagar}
-            chevron={false}
-            testID="config-apagar"
-          />
-        </ListSection>
-        {c.apagando ? <Text tone="muted" variant="caption" testID="config-apagando">Apagando...</Text> : null}
-        {c.aviso ? (
-          <Text
-            tone={c.aviso.tipo === 'erro' ? 'danger' : 'primary'}
-            accessibilityRole="alert"
-            testID="config-aviso"
-          >
-            {c.aviso.texto}
-          </Text>
-        ) : null}
-      </View>
-
       <ListSection
         header="Sobre"
         footer="A Pluma é uma ferramenta de apoio e não substitui acompanhamento profissional."
@@ -81,30 +59,6 @@ export function ConfigScreen() {
       <ListSection>
         <ListRow title="Sair da conta" tone="danger" onPress={c.sairDaConta} chevron={false} testID="config-sair" />
       </ListSection>
-
-      <ConfirmDialog
-        visible={c.confirmando === 1}
-        title="Apagar tudo?"
-        message="Apagar TODOS os seus registros de humor, diário, respiração e conversas com a Pluma? Esta ação não pode ser desfeita."
-        confirmLabel="Continuar"
-        destructive
-        confirmTestID="confirm-ok"
-        cancelTestID="confirm-cancelar"
-        onConfirm={c.confirmarApagar}
-        onCancel={c.cancelarApagar}
-      />
-      <ConfirmDialog
-        visible={c.confirmando === 2}
-        title="Última confirmação"
-        message="Apagar tudo mesmo?"
-        confirmLabel="Apagar tudo"
-        destructive
-        loading={c.apagando}
-        confirmTestID="confirm-ok"
-        cancelTestID="confirm-cancelar"
-        onConfirm={c.confirmarApagar}
-        onCancel={c.cancelarApagar}
-      />
     </Screen>
   );
 }

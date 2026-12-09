@@ -245,4 +245,6 @@ export const REGRAS = congelar({
   SENHA_MAX: 64,
   NOME_IA_MAX: 60,
   PERIODOS_HISTORICO: [7, 30] as const,
+  /** A aba Histórico (lista e total de registros) mostra só os últimos N meses. */
+  HISTORICO_MESES: 3,
 });

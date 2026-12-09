@@ -9,7 +9,8 @@ export const historico = {
   evolucao(days: number): Promise<EvolutionPoint[]> {
     return http.get('/api/history/evolution' + qs({ days }));
   },
-  resumo(): Promise<HistorySummary> {
-    return http.get('/api/history/summary');
+  /** Com `from` (AAAA-MM-DD), totalRecords conta só a partir dessa data; sequências não mudam. */
+  resumo(from?: string): Promise<HistorySummary> {
+    return http.get('/api/history/summary' + qs({ from }));
   },
 };

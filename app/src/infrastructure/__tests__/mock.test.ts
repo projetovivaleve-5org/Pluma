@@ -86,9 +86,8 @@ describe('humor', () => {
     const b = await api.humor.atualizar(novo.id, 'OTIMO', null, []);
     expect(b.activities).toEqual([]); // [] apaga
 
-    await api.humor.apagar(novo.id);
-    expect(await api.humor.todos()).toHaveLength(12);
-    expect((await lanca(() => api.humor.apagar(novo.id))).status).toBe(404);
+    expect(await api.humor.todos()).toHaveLength(13);
+    expect(api.humor).not.toHaveProperty('apagar'); // o histórico não pode ser apagado
   });
 
   it('listar pagina, mais recente primeiro', async () => {
@@ -132,12 +131,11 @@ describe('diário', () => {
 describe('respiração', () => {
   beforeEach(async () => { await entrarComoTeste(); });
 
-  it('registrar, stats e apagar todas', async () => {
+  it('registrar e stats; não há como apagar o histórico', async () => {
     expect(await api.respiracao.sessoes()).toHaveLength(3);
     await api.respiracao.registrar({ technique: '3-4-5', cycles: 3, durationSeconds: 90 });
     expect(await api.respiracao.stats()).toEqual({ todaySessions: 1, totalSessions: 4, totalMinutes: 5 });
-    await api.respiracao.apagarTodas();
-    expect(await api.respiracao.sessoes()).toEqual([]);
+    expect(api.respiracao).not.toHaveProperty('apagarTodas');
   });
   it('campos obrigatórios', async () => {
     expect((await lanca(async () => api.respiracao.registrar({ technique: '', cycles: 1, durationSeconds: 1 }))).message).toBe('technique é obrigatório');

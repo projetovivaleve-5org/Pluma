@@ -15,10 +15,7 @@ export const respiracao = {
       durationSeconds: Number(durationSeconds),
     });
   },
-  /** CUIDADO: o endpoint não recebe id, apaga TODAS as sessões do usuário (peça confirmação). */
-  apagarTodas(): Promise<void> {
-    return http.delete('/v1/breathing/sessions');
-  },
+  // Sem apagar: o back não tem mais DELETE /v1/breathing/sessions (o histórico não pode ser apagado).
   stats(): Promise<BreathingStats> {
     return http.get('/v1/breathing/stats');
   },

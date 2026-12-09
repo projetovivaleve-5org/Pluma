@@ -19,8 +19,6 @@ export function useRespirarController() {
   const [estado, setEstado] = useState<EstadoRespiracao>(Respiracao.inicial);
   const [aviso, setAviso] = useState<string | null>(null);
   const [stats, setStats] = useState<BreathingStats | null>(null);
-  const [confirmandoApagar, setConfirmandoApagar] = useState(false);
-  const [apagando, setApagando] = useState(false);
   const registrada = useRef(false);
   /** muda a cada início/reinício: a animação usa como chave para recomeçar o loop junto com o relógio */
   const [sessao, setSessao] = useState(0);
@@ -72,18 +70,6 @@ export function useRespirarController() {
   const parar = useCallback(() => setEstado(Respiracao.parar()), []);
   const alternar = useCallback(() => (rodando ? parar() : iniciar()), [rodando, parar, iniciar]);
 
-  const confirmarApagar = useCallback(async () => {
-    setApagando(true);
-    try {
-      await api.respiracao.apagarTodas();
-    } catch (e) {
-      setAviso(mensagemErro(e, 'Não foi possível apagar as sessões.'));
-    }
-    setApagando(false);
-    setConfirmandoApagar(false);
-    atualizarStats();
-  }, [atualizarStats]);
-
   const fase = Respiracao.fase(estado);
   const faseIndex = estado.tipo === 'rodando' ? estado.faseIndex : 0;
   const fimDecorrido = FASES.slice(0, faseIndex + 1).reduce((s, f) => s + f.dur, 0);
@@ -99,8 +85,6 @@ export function useRespirarController() {
     progressoFase: Respiracao.progressoFase(estado),
     sessao,
     aviso, stats, iniciar, parar, alternar, reiniciar: iniciar,
-    confirmandoApagar, pedirApagar: () => setConfirmandoApagar(true), cancelarApagar: () => setConfirmandoApagar(false),
-    confirmarApagar, apagando,
     duracaoTotal: duracaoTotal(TECNICA_345),
   };
 }
