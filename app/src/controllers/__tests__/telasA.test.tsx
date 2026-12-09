@@ -10,6 +10,11 @@ import { useLoginController } from '../useLoginController';
 
 const mockReplace = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ replace: mockReplace, navigate: jest.fn() }) }));
+const mockRemoveItem = jest.fn(() => Promise.resolve());
+jest.mock('@react-native-async-storage/async-storage', () => ({
+  __esModule: true,
+  default: { getItem: jest.fn(() => Promise.resolve(null)), setItem: jest.fn(() => Promise.resolve()), removeItem: () => mockRemoveItem() },
+}));
 jest.mock('../useSession', () => ({
   useSession: () => ({ usuario: { id: 1, email: 'a@b.com', name: 'Ana', pictureUrl: null }, sair: mockSair }),
 }));
@@ -77,6 +82,22 @@ describe('useLoginController', () => {
     a.auth.register.mockRejectedValue({ status: 400, message: 'Dados ruins' });
     await act(async () => { await result.current.enviar(); });
     expect(result.current.erro).toBe('Dados ruins');
+  });
+
+  it('todo login libera a abertura da Home de novo; login que falha não', async () => {
+    const { result } = await renderHook(() => useLoginController());
+    await act(async () => { result.current.setEmail('x@y.com'); result.current.setSenha('segredo123'); });
+    a.auth.login.mockRejectedValue({ status: 401 });
+    await act(async () => { await result.current.enviar(); });
+    expect(mockRemoveItem).not.toHaveBeenCalled();
+
+    // a marca "abertura vista hoje" é apagada ANTES de ir para a Home
+    const ordem: string[] = [];
+    mockRemoveItem.mockImplementationOnce(() => { ordem.push('libera'); return Promise.resolve(); });
+    mockReplace.mockImplementationOnce(() => { ordem.push('home'); });
+    a.auth.login.mockResolvedValue({});
+    await act(async () => { await result.current.enviar(); });
+    expect(ordem).toEqual(['libera', 'home']);
   });
 
   it('alterna visibilidade da senha e avisa Google sem client id', async () => {

@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
@@ -7,7 +8,16 @@ import { type EstadoLogin, MENSAGENS_LOGIN } from '@/entities/estados';
 import { api, entrarComoTeste, GOOGLE_CLIENT_ID, MODO_API } from '@/infrastructure';
 import type { ApiError } from '@/models';
 
+import { CHAVE_ABERTURA } from './abertura';
 import { carregarGoogleIdentity } from './googleIdentity';
+
+/**
+ * Toda vez que alguém entra (email, Google ou usuário de teste) a abertura da Home toca de novo,
+ * mesmo que já tenha sido vista hoje. Reabrir o app já logado continua seguindo a regra do dia.
+ */
+function liberarAbertura(): Promise<void> {
+  return AsyncStorage.removeItem(CHAVE_ABERTURA).catch(() => {});
+}
 
 function mensagemLogin(err: ApiError, cadastro: boolean): string {
   if (err.offline) return 'Não foi possível conectar ao servidor. Tente de novo em instantes.';
@@ -60,6 +70,7 @@ export function useLoginController() {
       setErroSocial('');
       try {
         await api.auth.google(credential);
+        await liberarAbertura();
         router.replace('/');
       } catch (e) {
         setErroSocial(mensagemGoogle(e as ApiError));
@@ -129,6 +140,7 @@ export function useLoginController() {
     try {
       if (modo === 'cadastrar') await api.auth.register(emailLimpo, senha, nome.trim() || undefined);
       else await api.auth.login(emailLimpo, senha);
+      await liberarAbertura();
       setEstado({ tipo: 'editando', modo });
       router.replace('/');
     } catch (e) {
@@ -143,6 +155,7 @@ export function useLoginController() {
     setEstado({ tipo: 'enviando', modo });
     try {
       await entrarComoTeste();
+      await liberarAbertura();
       setEstado({ tipo: 'editando', modo });
       router.replace('/');
     } catch (e) {
